@@ -1,0 +1,45 @@
+
+services:
+  db:
+    image: mariadb:10.11
+    container_name: tienda-db
+    restart: unless-stopped
+    environment:
+      MARIADB_ROOT_PASSWORD: root123
+      MARIADB_DATABASE: tienda
+    ports:
+      - "3306:3306"
+    volumes:
+      - tienda_data:/var/lib/mysql
+      - ./tienda.sql:/docker-entrypoint-initdb.d/tienda.sql:ro
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    networks:
+      - tienda_network
+
+  app:
+    build: .
+    container_name: tienda-app
+    restart: unless-stopped
+    ports:
+      - "5080:5080"
+    environment:
+      DB_HOST: db
+      DB_PASSWORD: root123
+      DB_NAME: tienda_test
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - tienda_network
+
+volumes:
+  tienda_data:
+
+networks:
+  tienda_network:
+    driver: bridge
